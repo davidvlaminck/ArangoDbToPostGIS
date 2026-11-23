@@ -12,7 +12,7 @@ Copy data from ArangoDB to PostGIS. One package, one pipeline.
   - `db.py` — Arango/Postgres connections + `execute_insert` (bulk insert)
   - `syncer.py` — `BaseSyncer`: generic Arango collection → PostGIS table sync (`FIELD_MAP`, `_transform`)
   - `resume.py` — resume/checkpoints via `public.params`; `STEP_ORDER` defines pipeline order
-  - `setup_postgis_tables.py` — ensures managed tables exist (sentinel = `params`)
+  - `setup_postgis_tables.py` — ensures managed tables exist and applies additive schema updates (sentinel = `params`)
   - `sync_parallel.py` — parallel key-range chunked COPY export (used by large tables)
   - `sync_*.py` — per-table exporters/syncers
 - `config/` — example credential JSON files (`*.example.json`); real JSON goes at `../config/`

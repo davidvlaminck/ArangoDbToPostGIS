@@ -5,16 +5,19 @@ from __future__ import annotations
 from unittest import mock
 
 import psycopg
-from arango import ArangoClient
 
 from arangodbtopostgis import db
 
 
 def test_get_arango_client_uses_creds() -> None:
-    with mock.patch.object(db, "arango_creds", return_value={"hosts": "http://h:8529"}) as m:
+    with (
+        mock.patch.object(db, "arango_creds", return_value={"hosts": "http://h:8529"}) as m,
+        mock.patch.object(db, "ArangoClient") as mock_client,
+    ):
         client = db.get_arango_client("dev")
     m.assert_called_once_with("dev")
-    assert isinstance(client, ArangoClient)
+    mock_client.assert_called_once_with(hosts="http://h:8529", request_timeout=1800)
+    assert client is mock_client.return_value
 
 
 def test_get_arango_db_authenticates() -> None:

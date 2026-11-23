@@ -2,7 +2,8 @@
 
 ``params`` acts as the schema sentinel: if it is missing, all managed tables
 are dropped and recreated from the SQL definition so schema changes are applied
-cleanly.
+cleanly. Additive compatibility changes are applied to existing tables at
+startup without dropping their data.
 
 Bulk-optimized schema: foreign-key constraints and secondary indexes live in
 separate SQL files (``sql/postgis_relations_drop.sql`` and
@@ -146,8 +147,15 @@ def create_relations(conn: psycopg.Connection) -> None:
     logger.info("Created FK constraints and secondary indexes on managed tables")
 
 
+def ensure_schema_compatibility(conn: psycopg.Connection) -> None:
+    """Apply additive schema updates to tables created by earlier versions."""
+    with conn.cursor() as cur:
+        cur.execute("ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS agent_identificator text")
+    conn.commit()
+
+
 def ensure_tables(conn: psycopg.Connection) -> bool:
-    """Create managed tables, resetting all of them when the sentinel is missing.
+    """Create or update managed tables, resetting them if the sentinel is missing.
 
     Returns ``True`` when a fresh start was performed (sentinel missing, tables
     dropped and recreated). Callers use this to decide whether to drop existing
@@ -168,11 +176,13 @@ def ensure_tables(conn: psycopg.Connection) -> bool:
         # drop any pre-existing relations explicitly to satisfy the fresh-start
         # requirement that indexes/FKs are dropped even when tables are recreated.
         drop_relations(conn)
+        ensure_schema_compatibility(conn)
         return True
 
     missing = [t for t in MANAGED_TABLES if not table_exists(conn, t)]
     if not missing:
         logger.info("All managed tables already exist — nothing to create.")
+        ensure_schema_compatibility(conn)
         return False
 
     # params exists but others are missing: create via idempotent SQL without dropping.
@@ -181,6 +191,7 @@ def ensure_tables(conn: psycopg.Connection) -> bool:
         cur.execute(sql)
     conn.commit()
     logger.info(f"Created missing tables: {', '.join(missing)}")
+    ensure_schema_compatibility(conn)
     return False
 
 
