@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-
 from typing import Any
 
 import psycopg
@@ -17,7 +16,7 @@ logger = logging.getLogger(__name__)
 def get_arango_client(env: str = "prd") -> ArangoClient:
     """Create an :class:`ArangoClient` configured for the given environment."""
     creds = arango_creds(env)
-    return ArangoClient(hosts=creds["hosts"])
+    return ArangoClient(hosts=creds["hosts"], request_timeout=1800)
 
 
 def get_arango_db(env: str = "prd") -> Any:
