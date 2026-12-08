@@ -4,7 +4,8 @@ Generic machinery reused by the per-table export scripts (e.g. export_assets).
 Work is split by ``_key`` range across N threads. Each thread COPYs batches of
 rows (assets + any dependent ``geometrie``-style table) into PostGIS, committing
 every sub-batch together with a resume cursor so an interrupted run can resume
-from the last committed ``_key`` without duplicates.
+from the last committed ``_key`` without duplicates. ArangoDB reads are paged
+in 100,000-record key windows while COPY batches remain bounded at 10,000 rows.
 """
 
 from __future__ import annotations
@@ -14,13 +15,14 @@ import io
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime
 from typing import Any
 
 from tqdm import tqdm
 
+from arangodbtopostgis.aql_cursor import AQL_CURSOR_TTL_SECONDS
 from arangodbtopostgis.db import get_arango_db, get_postgis_connection
 from arangodbtopostgis.resume import (
     CURSOR_KEY,
@@ -33,6 +35,10 @@ from arangodbtopostgis.resume import (
 )
 
 logger = logging.getLogger(__name__)
+
+TRANSFER_WINDOW_SIZE = 100_000
+ARANGO_CURSOR_BATCH_SIZE = 10_000
+POSTGIS_COPY_BATCH_SIZE = 10_000
 
 
 def _csv_value(value: Any) -> Any:
@@ -85,6 +91,57 @@ def worker_cursor_key(step: str, worker_id: int) -> str:
     return f"{CURSOR_KEY.format(step=step)}:w{worker_id}"
 
 
+def _iter_chunk_docs(
+    db: Any,
+    collection: str,
+    *,
+    lo: str | None,
+    hi: str | None,
+    after: str | None,
+    transfer_window_size: int = TRANSFER_WINDOW_SIZE,
+    cursor_batch_size: int = ARANGO_CURSOR_BATCH_SIZE,
+) -> Iterator[dict[str, Any]]:
+    """Fetch a key range in bounded AQL result windows."""
+    while True:
+        conditions: list[str] = []
+        bind_vars: dict[str, Any] = {"page_size": transfer_window_size}
+        if lo is not None:
+            conditions.append("d._key >= @lo")
+            bind_vars["lo"] = lo
+        if hi is not None:
+            conditions.append("d._key < @hi")
+            bind_vars["hi"] = hi
+        if after is not None:
+            conditions.append("d._key > @after")
+            bind_vars["after"] = after
+        where = f"FILTER {' AND '.join(conditions)}" if conditions else ""
+        query = (
+            f"FOR d IN {collection} {where} "
+            f"SORT d._key ASC LIMIT @page_size RETURN d"
+        )
+
+        page_count = 0
+        last_key = after
+        for doc in db.aql.execute(
+            query,
+            bind_vars=bind_vars,
+            batch_size=cursor_batch_size,
+            ttl=AQL_CURSOR_TTL_SECONDS,
+        ):
+            page_count += 1
+            last_key = doc["_key"]
+            yield doc
+
+        if page_count < transfer_window_size:
+            return
+        if last_key == after:
+            raise RuntimeError(
+                f"ArangoDB returned a full {transfer_window_size}-record page "
+                f"without advancing the _key cursor for {collection!r}"
+            )
+        after = last_key
+
+
 def load_chunk(
     worker_id: int,
     arango_env: str,
@@ -105,7 +162,7 @@ def load_chunk(
     resume_cursor: str | None,
     pbar: tqdm,
     pbar_lock: threading.Lock,
-    batch_size: int = 10000,
+    batch_size: int = POSTGIS_COPY_BATCH_SIZE,
 ) -> dict[str, int]:
     """Load one ``_key`` range chunk (main table + optional related table) via batched COPY.
 
@@ -113,22 +170,6 @@ def load_chunk(
     run resumes from the last committed ``_key`` without duplicates.
     """
     db = get_arango_db(arango_env)
-
-    conditions: list[str] = []
-    bind_vars: dict[str, Any] = {}
-    if lo is not None:
-        conditions.append("d._key >= @lo")
-        bind_vars["lo"] = lo
-    if hi is not None:
-        conditions.append("d._key < @hi")
-        bind_vars["hi"] = hi
-    if resume_cursor:
-        conditions.append("d._key > @after")
-        bind_vars["after"] = resume_cursor
-    where = " AND ".join(conditions)
-    if where:
-        where = "FILTER " + where
-    query = f"FOR d IN {collection} {where} SORT d._key ASC RETURN d"
 
     range_tag = f"[{lo!r}, {hi!r})"
     logger.info("worker %d: starting chunk %s (resume from %r)", worker_id, range_tag, resume_cursor)
@@ -168,7 +209,14 @@ def load_chunk(
 
         batch: list[str] = []
         geom_batch: list[tuple[str, str]] = []
-        for doc in db.aql.execute(query, bind_vars=bind_vars, batch_size=batch_size):
+        for doc in _iter_chunk_docs(
+            db,
+            collection,
+            lo=lo,
+            hi=hi,
+            after=resume_cursor,
+            cursor_batch_size=batch_size,
+        ):
             last_key = doc.get("_key") or last_key
             try:
                 row = transform(doc, lookup)
@@ -360,7 +408,12 @@ def parallel_export(
                     )
                 except Exception as exc:
                     logger.error(
-                        "%s: chunk %d [%s, %s) failed: %s", i, lo, hi, exc,
+                        "%s: chunk %d [%s, %s) failed: %s",
+                        step,
+                        i,
+                        lo,
+                        hi,
+                        exc,
                     )
                     raise
 
