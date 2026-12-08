@@ -15,7 +15,7 @@ import logging
 from datetime import date, datetime
 from typing import Any
 
-from arangodbtopostgis.db import get_arango_db, get_postgis_connection
+from arangodbtopostgis.db import get_postgis_connection
 from arangodbtopostgis.sync_parallel import parallel_export
 
 logger = logging.getLogger(__name__)
