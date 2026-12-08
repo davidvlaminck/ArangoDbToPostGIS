@@ -408,7 +408,7 @@ For each migrated report:
 - [ ] Spatial queries use correct SRID (3812)
 - [ ] Relation filters use correct UUID constants
 - [ ] jsonb extractions handle NULL gracefully
-- [ ] Performance acceptable (check indexes on `assets.loc`, `geometrie.geom`)
+- [ ] Performance acceptable (check GIN indexes on `assets.loc`, `assets.grp`, `assets.attributes`, `assets.wl`, `geometrie.geom`)
 
 ---
 
@@ -440,3 +440,45 @@ For each migrated report:
 - Target schema: `sql/postgis_tables.sql` + `sql/postgis_relations_create.sql`
 - Sync logic: `arangodbtopostgis/sync_*.py`
 - RSA reports: `/home/davidlinux/PycharmProjects/RSA/Reports/`
+
+---
+
+## 11. Migration Decisions & Conclusions (2026-12-08)
+
+Based on discussion with stakeholders, the following decisions were made:
+
+| # | Proposal | Decision | Rationale |
+|---|---|---|---|
+| 1 | `rsa_compat` schema with full compatibility views | **Rejected** | Adds maintenance burden; prefer direct migration |
+| 2 | **GIN indexes on jsonb columns** (`assets.loc`, `grp`, `attributes`, `wl`) | **✅ Accepted** | Add to `postgis_relations_create.sql` in current pipeline |
+| 3 | Assettype capability mapping table | **Not needed** | Filter by `short_uri` / `uri` patterns instead |
+| 4 | Materialized view for SRID 31370 geometry | **Rejected** | **Target is SRID 3812 (Lambert 2008)** — migrating away from 31370 |
+| 5 | Missing legacy columns on assets (`eigenaar`, `beheerder`, `opmerking`) | **Rejected** | Not currently needed |
+| 6 | `rsa_compat.locatie` view | **Under consideration** | 34+ reports use `locatie`; may add if rewrite effort too high |
+| 7 | Relation type label view | **Not needed** | `relatietypes` already has `label` and `short_uri` columns |
+
+### Implemented Improvements
+
+**GIN Indexes Added** (in `sql/postgis_relations_create.sql`):
+```sql
+CREATE INDEX IF NOT EXISTS idx_assets_loc_gin ON public.assets USING GIN (loc);
+CREATE INDEX IF NOT EXISTS idx_assets_grp_gin ON public.assets USING GIN (grp);
+CREATE INDEX IF NOT EXISTS idx_assets_attributes_gin ON public.assets USING GIN (attributes);
+CREATE INDEX IF NOT EXISTS idx_assets_wl_gin ON public.assets USING GIN (wl);
+CREATE INDEX IF NOT EXISTS idx_assets_bz_gin ON public.assets USING GIN (bz);
+CREATE INDEX IF NOT EXISTS idx_assets_tz_gin ON public.assets USING GIN (tz);
+CREATE INDEX IF NOT EXISTS idx_assets_lgc_gin ON public.assets USING GIN (lgc);
+CREATE INDEX IF NOT EXISTS idx_assets_ins_gin ON public.assets USING GIN (ins);
+CREATE INDEX IF NOT EXISTS idx_assets_ond_gin ON public.assets USING GIN (ond);
+CREATE INDEX IF NOT EXISTS idx_assets_vtc_gin ON public.assets USING GIN (vtc);
+```
+These accelerate jsonb path queries used in locatie/weglocatie/toezichter extractions.
+
+### Geometry SRID Note
+
+**Target SRID is 3812 (Lambert 2008)**, not 31370 (Belge 1972). All spatial queries must use:
+- `geometrie.geom` (GeometryZ, SRID 3812)  
+- `public.assets_geometry` view
+- `ST_Force2D()` or `ST_ZDrop()` for 2D operations
+
+Old reports using `ST_GeomFromText(wkt, 31370)` or `locatie.geometry` (SRID 31370) must be rewritten.
