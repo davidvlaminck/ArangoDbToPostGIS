@@ -9,9 +9,9 @@
 | Report0114 | data-stale | commentaar→notitie; identiteiten join→tz jsonb for toezichter | EAN Nummer niet als commentaar gedocumenteerd (rows=35, qt=0.28) | row count differs remote 35 vs local 39; comment content differences (data-stale)
 | Report0143 | data-stale | commentaar→notitie alias | Boom zonder naam (rows=29434, qt=0.29) | comment field content differs on ~6 rows (data-stale)
 | Report0190 | verified | commentaar→notitie; toezichter/toezichtgroep/schadebeheerder via tz jsonb | Toezichtsgroep en Schadebeheerder zijn tegengesteld (Legacy) (rows=468, qt=0.29) | verified identical vs remote (468 rows)
-| Report0030 | todo | Netwerkelementen hebben een (afgeleide) locatie (rows=52, qt=0.3) |
-| Report0196 | todo | Lichtmast heeft een locatie (rows=16, qt=0.34) |
-| Report0177 | todo | Actieve assets met toestand verwijderd (zichtbaar in Elisa-Infra) (rows=4856, qt=0.37) |
+| Report0030 | data-stale | geometrie assetuuid→asset_uuid, wkt_string→wkt, geometry→geom | Netwerkelementen hebben een (afgeleide) locatie (rows=52, qt=0.3) | 1 row differs (geometry null asset not in local) - data-stale
+| Report0196 | verified | geometrie assetuuid→asset_uuid, geometry→geom; betrokkenerelaties bronassetuuid→bron_asset_uuid, doeluuid→doel_agent_uuid; commentaar→notitie | Lichtmast heeft een locatie (rows=16, qt=0.34) | verified identical vs remote (16 rows)
+| Report0177 | data-stale | no column changes needed (uuid,naam,actief,toestand) | Actieve assets met toestand verwijderd (zichtbaar in Elisa-Infra) (rows=4856, qt=0.37) | data differs: 99 remote-only (with names), 111 local-only (names empty); data-stale
 | Report0189 | todo | Agent EMT_VHS (rol=toezichtsgroep) bevat geen assets (OTL) (rows=306, qt=0.38) |
 | Report0180 | todo | SegmentControllers hun serienummer volgt een bepaalde regex validatie (rows=69, qt=0.52) |
 | Report0197 | todo | Asset (Legacy) heeft een inactieve toezichter (rows=7, qt=0.52) |
@@ -19,9 +19,9 @@
 | Report0175 | todo | SegmentControllers (SegC (OTL) - [HoortBij] - SegC (LGC)) hebben identieke serienummers. (rows=1251, qt=0.6) |
 | Report0198 | todo | Asset (OTL) heeft een inactieve toezichter (rows=522, qt=0.63) |
 | Report0200 | todo | Assets hebben foutieve toezichters (rows=2605, qt=0.65) |
-| Report0043 | todo | Instanties van deprecated classes (rows=4, qt=0.71) |
-| Report0138 | todo | Bijhorende assets hebben een verschillende toezichtshouder (assettype = Voedingskabel) (rows=34, qt=0.78) |
-| Report0201 | todo | Naamgeving overzicht (rows=3, qt=0.86) |
+| Report0043 | data-stale | schema-compatible (a.uuid, a_t.uri, a.toestand, a.actief) | Instanties van deprecated classes (rows=4, qt=0.71) | row count differs remote 10417 vs local 10416 (data-stale)
+| Report0138 | data-stale | assetrelaties bronuuid→bron_asset_uuid, doeluuid→doel_asset_uuid, relatietype→relatietype_uuid; betrokkenerelaties bronassetuuid→bron_asset_uuid, doeluuid→doel_agent_uuid; toezichter/toezichtgroep via tz jsonb + toezichtgroepen join | Bijhorende assets hebben een verschillende toezichtshouder (assettype = Voedingskabel) (rows=34, qt=0.78) | same UUIDs but toezichter naam differs (empty string vs NULL): data-stale
+| Report0201 | data-stale | created regex table + triggers in new DB; query uses a.naam, a.uuid, a.assettype, a.actief, at.uuid, at.naam, at.uri | Naamgeving overzicht (rows=3, qt=0.86) | counts differ: Wegkantkast 14285 vs 14282, Laagspanningsbord 10417 vs 10416, HSCabine 618 vs 609 (data-stale)
 | Report0113 | todo | Dubbele geometrie - Galgpaal (rows=120, qt=0.87) |
 | Report0170 | todo | Actieve assets hebben een inactieve parent-asset (rows=505, qt=0.89) |
 | Report0139 | todo | Bijhorende assets hebben een verschillende toezichtshouder (assettype = Beschermbuis) (rows=12213, qt=0.91) |

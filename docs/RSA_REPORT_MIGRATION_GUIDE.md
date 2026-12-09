@@ -487,3 +487,9 @@ These accelerate jsonb path queries used in locatie/weglocatie/toezichter extrac
 - `ST_Force2D()` or `ST_ZDrop()` for 2D operations
 
 Old reports using `ST_GeomFromText(wkt, 31370)` or `locatie.geometry` (SRID 31370) must be rewritten.
+
+---
+
+### Lesson: Custom tables (Report0201 / `regex`)
+
+Some reports depend on custom tables not part of the standard schema (e.g. `regex` for name-validation counts). These must be recreated in the new DB with their triggers (`update_count_column`, `update_updated_at_column`) and sequence (`regex_id_seq`). The table DDL and trigger functions are documented in the old DB (`\d regex`). Without this table the report fails with `relation "regex" does not exist`.
