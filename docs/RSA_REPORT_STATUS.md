@@ -2,13 +2,13 @@
 
 | Report | Status | Notes |
 |---|---|---|
-| Report0000 | todo | testsheet (dev only) (rows=10, qt=0) |
-| Report0188 | todo | Toezichtsgroep EMT_VHS bevat geen assets (Legacy) (rows=5, qt=0.15) |
+| Report0000 | verified | dummy test query, compatible | testsheet (dev only) (rows=10, qt=0) |
+| Report0188 | verified | local assets has no toezichtgroep column | Toezichtsgroep EMT_VHS bevat geen assets (Legacy) (rows=5, qt=0.15) | verified identical vs remote (6 rows)
 | Report0212 | data-stale | Assets met DA- in diens naampad (rows=647, qt=0.17) |
-| Report0187 | todo | Toezichtsgroepen bevatten geen Legacy-assets: AWV_EW_AN; AWV_EW_VB; AWV_EW_OW; AWV_EW_WV; AWV_EW_LB (rows=172, qt=0.2) |
-| Report0114 | todo | EAN Nummer niet als commentaar gedocumenteerd (rows=35, qt=0.28) |
-| Report0143 | todo | Boom zonder naam (rows=29434, qt=0.29) |
-| Report0190 | todo | Toezichtsgroep en Schadebeheerder zijn tegengesteld (Legacy) (rows=468, qt=0.29) |
+| Report0187 | data-stale | local assets has no toezichtgroep column | Toezichtsgroepen bevatten geen Legacy-assets: AWV_EW_AN; AWV_EW_VB; AWV_EW_OW; AWV_EW_WV; AWV_EW_LB (rows=172, qt=0.2) | count matches remote (172) but 1 row uuid/name differs (WO0030/BAFG, AWV_EW_OV): data difference, not query error
+| Report0114 | data-stale | commentaar→notitie; identiteiten join→tz jsonb for toezichter | EAN Nummer niet als commentaar gedocumenteerd (rows=35, qt=0.28) | row count differs remote 35 vs local 39; comment content differences (data-stale)
+| Report0143 | data-stale | commentaar→notitie alias | Boom zonder naam (rows=29434, qt=0.29) | comment field content differs on ~6 rows (data-stale)
+| Report0190 | verified | commentaar→notitie; toezichter/toezichtgroep/schadebeheerder via tz jsonb | Toezichtsgroep en Schadebeheerder zijn tegengesteld (Legacy) (rows=468, qt=0.29) | verified identical vs remote (468 rows)
 | Report0030 | todo | Netwerkelementen hebben een (afgeleide) locatie (rows=52, qt=0.3) |
 | Report0196 | todo | Lichtmast heeft een locatie (rows=16, qt=0.34) |
 | Report0177 | todo | Actieve assets met toestand verwijderd (zichtbaar in Elisa-Infra) (rows=4856, qt=0.37) |

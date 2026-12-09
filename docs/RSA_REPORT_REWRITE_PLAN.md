@@ -60,3 +60,17 @@ For each rewritten report: run new query on local DB, run old query on remote DB
 - Baseline remote count 647 vs local 675 → data staleness; mark `data-stale`.
 - SSH tunnel on 5433 works; psql available locally.
 - Status tracking file not yet created; do in Phase 0.
+
+## Command reference
+- Tunnel: `ssh -f -N -L 5433:localhost:5432 deploy@46.224.29.60`
+- Remote (old): `PGPASSWORD='b53Z!UGaPzTkohABAYcwPxuk' psql -h 127.0.0.1 -p 5433 -U infra_db_sync -d infra_db`
+- Local (new): `PGPASSWORD='awv1nfr4_sync' psql -h 127.0.0.1 -p 5432 -U awvinfrasync -d awvinfra`
+- Run query from file: `psql ... -f query.sql`.
+- Count rows: wrap query in `SELECT count(*) FROM (...) q;`.
+
+## Reusable scripts
+Location: `scripts/`
+- `run_query_local.py <file.sql>` — runs SQL against local (new) DB using credentials from `../config/settings_postgis.json`.
+- `run_query_remote.py <file.sql>` — runs SQL against remote (old) DB via SSH tunnel on port 5433 using credentials from `../config/settings_postgis_remote.json`.
+- Tunnel setup (required for remote): `ssh -f -N -L 5433:localhost:5432 deploy@46.224.29.60`
+- Both scripts read credentials from config JSON; no hardcoded secrets.

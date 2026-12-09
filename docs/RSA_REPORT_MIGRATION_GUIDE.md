@@ -245,27 +245,32 @@ Known relation type UUIDs:
 | HeeftKeuring | `8677a92e-7021-4e39-a66a-251891b42bfd` |
 | GemigreerdNaar | `f0ed1efa-fe29-4861-89dc-5d3bc40f0894` |
 
-### 4.5 Toezichter/Beheerder via BetrokkeneRelaties
+### Toezichtgroep / toezichter / schadebeheerder (local assets)
 
-**OLD** (direct FK on assets):
+Local `assets` has NO `toezichtgroep`, `toezichter`, or `schadebeheerder` columns.
+They are stored in `assets.tz` (jsonb), nested:
+
+- `assets.tz->'Toezicht_toezichter'->>'DtcToezichter_naam'` / `DtcToezichter_voornaam` / `DtcToezichter_gebruikersnaam`
+- `assets.tz->'Toezicht_toezichtgroep'->>'DtcToezichtGroep_naam'` / `_referentie` / `_id`
+- `assets.tz->'Schadebeheerder_schadebeheerder'->>'DtcBeheerder_naam'` / `_referentie`
+
+Join `toezichtgroepen` on `naam` = `tz->'Toezicht_toezichtgroep'->>'DtcToezichtGroep_naam'`.
+
+**OLD** (direct FKs on assets - DO NOT WORK on new schema):
 ```sql
 LEFT JOIN identiteiten ON assets.toezichter = identiteiten.uuid
 LEFT JOIN beheerders ON assets.schadebeheerder = beheerders.uuid
 LEFT JOIN toezichtgroepen ON assets.toezichtgroep = toezichtgroepen.uuid
 ```
 
-**NEW** - Same columns exist on `assets` (populated from jsonb during sync):
+**NEW** - Extract from `assets.tz` jsonb (no join needed for the name):
 ```sql
--- Direct FKs still work! (Quick-win columns added)
-LEFT JOIN identiteiten ON assets.toezichter = identiteiten.uuid
-LEFT JOIN beheerders ON assets.schadebeheerder = beheerders.uuid
-LEFT JOIN toezichtgroepen ON assets.toezichtgroep = toezichtgroepen.uuid
-
--- For agent-based toezichters (OTL assets), use betrokkenerelaties:
-LEFT JOIN betrokkenerelaties br ON assets.uuid = br.bron_asset_uuid 
-    AND br.actief AND br.rol = 'toezichter'
-LEFT JOIN agents ag ON br.doel_agent_uuid = ag.uuid
+a.tz->'Toezicht_toezichter'->>'DtcToezichter_naam'            AS toezichter_naam
+a.tz->'Toezicht_toezichtgroep'->>'DtcToezichtGroep_naam'     AS toezichtsgroep
+a.tz->'Schadebeheerder_schadebeheerder'->>'DtcBeheerder_naam' AS schadebeheerder
 ```
+
+**Lesson learned — Report0114 / Report0190**: do not assume `toezichter`/`schadebeheerder`/`toezichtgroep` columns exist on `assets` in the new schema. They live in `assets.tz` jsonb. Reports using the old direct-FK pattern will fail with `column ... does not exist` and must be rewritten to jsonb extraction.
 
 ### 4.6 Bestekkoppelingen
 
