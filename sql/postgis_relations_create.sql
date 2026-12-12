@@ -147,3 +147,15 @@ CREATE INDEX IF NOT EXISTS idx_betrokkenerelaties_bron_asset ON public.betrokken
 CREATE INDEX IF NOT EXISTS idx_betrokkenerelaties_bron_agent ON public.betrokkenerelaties (bron_agent_uuid);
 CREATE INDEX IF NOT EXISTS idx_betrokkenerelaties_doel_agent ON public.betrokkenerelaties (doel_agent_uuid);
 CREATE INDEX IF NOT EXISTS idx_betrokkenerelaties_actief ON public.betrokkenerelaties (actief);
+
+-- GIN indexes on jsonb columns for fast path queries (locatie, weglocatie, toezichter, etc.)
+CREATE INDEX IF NOT EXISTS idx_assets_loc_gin ON public.assets USING GIN (loc);
+CREATE INDEX IF NOT EXISTS idx_assets_grp_gin ON public.assets USING GIN (grp);
+CREATE INDEX IF NOT EXISTS idx_assets_attributes_gin ON public.assets USING GIN (attributes);
+CREATE INDEX IF NOT EXISTS idx_assets_wl_gin ON public.assets USING GIN (wl);
+CREATE INDEX IF NOT EXISTS idx_assets_bz_gin ON public.assets USING GIN (bz);
+CREATE INDEX IF NOT EXISTS idx_assets_tz_gin ON public.assets USING GIN (tz);
+CREATE INDEX IF NOT EXISTS idx_assets_lgc_gin ON public.assets USING GIN (lgc);
+CREATE INDEX IF NOT EXISTS idx_assets_ins_gin ON public.assets USING GIN (ins);
+CREATE INDEX IF NOT EXISTS idx_assets_ond_gin ON public.assets USING GIN (ond);
+CREATE INDEX IF NOT EXISTS idx_assets_vtc_gin ON public.assets USING GIN (vtc);

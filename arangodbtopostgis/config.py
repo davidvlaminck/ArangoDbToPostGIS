@@ -6,9 +6,8 @@ Secrets are read at runtime; nothing is hard-coded here.
 
 from __future__ import annotations
 
-import logging
-
 import json
+import logging
 from pathlib import Path
 from typing import Any
 

@@ -7,14 +7,6 @@ import logging
 import sys
 from typing import Any
 
-from arangodbtopostgis.sync_assets import export_assets as sync_export_assets
-from arangodbtopostgis.sync_assetrelaties import export_assetrelaties as sync_export_assetrelaties
-from arangodbtopostgis.sync_bestekkoppelingen import (
-    export_bestekkoppelingen as sync_export_bestekkoppelingen,
-)
-from arangodbtopostgis.sync_betrokkenerelaties import (
-    export_betrokkenerelaties as sync_export_betrokkenerelaties,
-)
 from arangodbtopostgis.db import get_arango_db, get_postgis_connection
 from arangodbtopostgis.resume import (
     RESUMABLE_STEPS,
@@ -29,9 +21,17 @@ from arangodbtopostgis.setup_postgis_tables import (
     ensure_tables,
 )
 from arangodbtopostgis.sync_agents import AgentsSyncer
+from arangodbtopostgis.sync_assetrelaties import export_assetrelaties as sync_export_assetrelaties
+from arangodbtopostgis.sync_assets import export_assets as sync_export_assets
 from arangodbtopostgis.sync_assettypes import AssettypesSyncer
 from arangodbtopostgis.sync_beheerders import BeheerdersSyncer
 from arangodbtopostgis.sync_bestekken import BestekkenSyncer
+from arangodbtopostgis.sync_bestekkoppelingen import (
+    export_bestekkoppelingen as sync_export_bestekkoppelingen,
+)
+from arangodbtopostgis.sync_betrokkenerelaties import (
+    export_betrokkenerelaties as sync_export_betrokkenerelaties,
+)
 from arangodbtopostgis.sync_identiteiten import IdentiteitenSyncer
 from arangodbtopostgis.sync_relatietypes import RelatietypesSyncer
 from arangodbtopostgis.sync_toezichtgroepen import ToezichtgroepenSyncer
@@ -155,7 +155,7 @@ def fill_database(env: str = "prd") -> None:
             ToezichtgroepenSyncer(),
         ]
     }
-    fresh = ensure_tables_and_maybe_drop_constraints(env)
+    ensure_tables_and_maybe_drop_constraints(env)
     try:
         _run_steps(env, syncers_by_step)
     finally:
