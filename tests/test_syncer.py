@@ -92,7 +92,7 @@ def test_relatietypes_syncer_skips_rows_without_uri() -> None:
     assert row["uri"] == "http://x/Heeft"
 
 
-def test_agents_syncer_extracts_agent_identificator() -> None:
+def test_agents_syncer_extracts_agent_id_identificator() -> None:
     from arangodbtopostgis.sync_agents import AgentsSyncer
 
     syncer = AgentsSyncer()
@@ -113,11 +113,11 @@ def test_agents_syncer_extracts_agent_identificator() -> None:
     }
     row = syncer._transform(doc)
     assert row is not None
-    assert row["agent_identificator"] == "0027e368-fe2e-4b95-ae54-d311d0ef31f8-cHVybDpBZ2VudA"
+    assert row["agent_id_identificator"] == "0027e368-fe2e-4b95-ae54-d311d0ef31f8-cHVybDpBZ2VudA"
     assert row["ovo_code"] == "OVO002684"
 
 
-def test_agents_syncer_missing_agent_identificator() -> None:
+def test_agents_syncer_missing_agent_id_identificator() -> None:
     from arangodbtopostgis.sync_agents import AgentsSyncer
 
     syncer = AgentsSyncer()
@@ -131,4 +131,4 @@ def test_agents_syncer_missing_agent_identificator() -> None:
     }
     row = syncer._transform(doc)
     assert row is not None
-    assert row["agent_identificator"] is None
+    assert row["agent_id_identificator"] is None

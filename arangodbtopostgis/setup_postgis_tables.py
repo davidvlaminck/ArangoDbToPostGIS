@@ -15,6 +15,7 @@ final sync step.
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 import psycopg
@@ -140,17 +141,55 @@ def create_relations(conn: psycopg.Connection) -> None:
     Idempotent: every statement uses IF NOT EXISTS / DO blocks so existing
     objects are no-ops. Called as the final step after all data has been synced.
     """
-    for stmt in _load_relations_sql(RELATIONS_CREATE_FILE):
+    statements = _load_relations_sql(RELATIONS_CREATE_FILE)
+    for index, stmt in enumerate(statements, start=1):
+        constraint = re.search(r"\bADD\s+CONSTRAINT\s+(\w+)", stmt, re.IGNORECASE)
+        db_index = re.search(
+            r"\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)",
+            stmt,
+            re.IGNORECASE,
+        )
+        if constraint:
+            label = f"constraint {constraint.group(1)}"
+        elif db_index:
+            label = f"index {db_index.group(1)}"
+        else:
+            label = f"relation statement {index}"
+
+        logger.info("Creating %s (%d/%d)", label, index, len(statements))
         with conn.cursor() as cur:
             cur.execute(stmt)
+        logger.info("Finished %s (%d/%d)", label, index, len(statements))
     conn.commit()
     logger.info("Created FK constraints and secondary indexes on managed tables")
 
 
 def ensure_schema_compatibility(conn: psycopg.Connection) -> None:
-    """Apply additive schema updates to tables created by earlier versions."""
+    """Apply compatible agents-column updates to tables created by earlier versions."""
     with conn.cursor() as cur:
-        cur.execute("ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS agent_identificator text")
+        cur.execute(
+            "DO $$ "
+            "BEGIN "
+            "IF EXISTS ("
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema = 'public' AND table_name = 'agents' "
+            "AND column_name = 'agent_identificator'"
+            ") AND NOT EXISTS ("
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema = 'public' AND table_name = 'agents' "
+            "AND column_name = 'agent_id_identificator'"
+            ") THEN "
+            "ALTER TABLE public.agents RENAME COLUMN agent_identificator "
+            "TO agent_id_identificator; "
+            "ELSIF NOT EXISTS ("
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema = 'public' AND table_name = 'agents' "
+            "AND column_name = 'agent_id_identificator'"
+            ") THEN "
+            "ALTER TABLE public.agents ADD COLUMN agent_id_identificator text; "
+            "END IF; "
+            "END $$"
+        )
     conn.commit()
 
 

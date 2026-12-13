@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.params
 (
     key_name VARCHAR(40) NOT NULL,
     value_int integer,
-    value_text text,
+    value_text varchar(255),
     value_bool boolean,
     value_timestamp TIMESTAMP WITH TIME ZONE,
     CONSTRAINT params_pkey PRIMARY KEY (key_name)
@@ -34,12 +34,12 @@ ON CONFLICT (key_name) DO UPDATE SET value_int = EXCLUDED.value_int;
 CREATE TABLE IF NOT EXISTS public.agents
 (
     uuid uuid NOT NULL,
-    naam text NOT NULL,
+    agent_id_identificator varchar(255),
+    naam varchar(255) NOT NULL,
     void uuid,
     actief boolean NOT NULL,
     contact_info jsonb NOT NULL,
-    ovo_code text,
-    agent_identificator text,
+    ovo_code varchar(255),
     PRIMARY KEY (uuid)
 );
 
@@ -49,10 +49,10 @@ CREATE TABLE IF NOT EXISTS public.agents
 CREATE TABLE IF NOT EXISTS public.assettypes
 (
     uuid uuid NOT NULL,
-    naam text COLLATE pg_catalog."default" NOT NULL,
-    label text COLLATE pg_catalog."default" NOT NULL,
-    uri text COLLATE pg_catalog."default" NOT NULL,
-    short_uri text COLLATE pg_catalog."default" NOT NULL,
+    naam varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    label varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    uri varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    short_uri varchar(255) COLLATE pg_catalog."default" NOT NULL,
     definitie text COLLATE pg_catalog."default" NOT NULL,
     actief boolean NOT NULL,
     -- bestek boolean,
@@ -77,18 +77,18 @@ CREATE TABLE IF NOT EXISTS public.assets
     uuid uuid NOT NULL,
     assettype uuid,                        -- full assettype uuid (resolved from Arango assettype_key)
     actief boolean NOT NULL,
-    asset_id_identificator text,
-    asset_id_toegekend_door text,
-    type_uri text,
-    toestand text,
+    asset_id_identificator varchar(255),
+    asset_id_toegekend_door varchar(255),
+    type_uri varchar(255),
+    toestand varchar(255),
     notitie text,
-    naam text,
-    naampad text,
+    naam varchar(255),
+    naampad varchar(255),
     naampad_parts jsonb,
-    naampad_parent text,
-    asset_versie_context text,
+    naampad_parent varchar(255),
+    asset_versie_context varchar(255),
     asset_versie_timestamp timestamptz,
-    asset_versie_versienummer text,
+    asset_versie_versienummer varchar(255),
     datum_oprichting_object date,
     -- namespace buckets (jsonb) / special fields
     geo jsonb,
@@ -134,11 +134,11 @@ CREATE TABLE IF NOT EXISTS public.geometrie
 CREATE TABLE IF NOT EXISTS public.bestekken
 (
     uuid uuid NOT NULL,
-    e_delta_dossiernummer text COLLATE pg_catalog."default",
-    e_delta_besteknummer text COLLATE pg_catalog."default",
-    awv_id text COLLATE pg_catalog."default",
-    aannemer_naam text COLLATE pg_catalog."default",
-    aannemer_referentie text COLLATE pg_catalog."default",
+    e_delta_dossiernummer varchar(255) COLLATE pg_catalog."default",
+    e_delta_besteknummer varchar(255) COLLATE pg_catalog."default",
+    awv_id varchar(255) COLLATE pg_catalog."default",
+    aannemer_naam varchar(255) COLLATE pg_catalog."default",
+    aannemer_referentie varchar(255) COLLATE pg_catalog."default",
     actief boolean NOT NULL,
     CONSTRAINT bestekken_pkey PRIMARY KEY (uuid)
 );
@@ -156,7 +156,7 @@ CREATE TABLE IF NOT EXISTS public.bestekkoppelingen
     volgnummer smallint NOT NULL,
     start_datum timestamptz,
     eind_datum timestamptz,
-    koppeling_status text,
+    koppeling_status varchar(255),
     CONSTRAINT bestekkoppelingen_pkey PRIMARY KEY (asset_uuid, volgnummer)
 );
 
@@ -170,9 +170,9 @@ CREATE TABLE IF NOT EXISTS public.bestekkoppelingen
 CREATE TABLE IF NOT EXISTS public.beheerders
 (
     uuid uuid NOT NULL,
-    naam text COLLATE pg_catalog."default" NOT NULL,
-    referentie text COLLATE pg_catalog."default" NOT NULL,
-    type_beheerder text COLLATE pg_catalog."default" NOT NULL,
+    naam varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    referentie varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    type_beheerder varchar(255) COLLATE pg_catalog."default" NOT NULL,
     actief boolean NOT NULL,
     CONSTRAINT beheerders_pkey PRIMARY KEY (uuid)
 );
@@ -187,9 +187,9 @@ CREATE TABLE IF NOT EXISTS public.beheerders
 CREATE TABLE IF NOT EXISTS public.toezichtgroepen
 (
     uuid uuid NOT NULL,
-    naam text COLLATE pg_catalog."default" NOT NULL,
-    type_groep text COLLATE pg_catalog."default" NOT NULL,
-    omschrijving text COLLATE pg_catalog."default",
+    naam varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    type_groep varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    omschrijving varchar(255) COLLATE pg_catalog."default",
     actief boolean NOT NULL,
     CONSTRAINT toezichtgroepen_pkey PRIMARY KEY (uuid)
 );
@@ -204,13 +204,13 @@ CREATE TABLE IF NOT EXISTS public.toezichtgroepen
 CREATE TABLE IF NOT EXISTS public.identiteiten
 (
     uuid uuid NOT NULL,
-    naam text COLLATE pg_catalog."default" NOT NULL,
-    voornaam text COLLATE pg_catalog."default" NOT NULL,
-    gebruikersnaam text COLLATE pg_catalog."default" NOT NULL,
+    naam varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    voornaam varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    gebruikersnaam varchar(255) COLLATE pg_catalog."default" NOT NULL,
     systeem boolean NOT NULL,
-    type_identiteit text COLLATE pg_catalog."default" NOT NULL,
-    vo_id text COLLATE pg_catalog."default",
-    bron text COLLATE pg_catalog."default",
+    type_identiteit varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    vo_id varchar(255) COLLATE pg_catalog."default",
+    bron varchar(255) COLLATE pg_catalog."default",
     actief boolean NOT NULL,
     CONSTRAINT identiteiten_pkey PRIMARY KEY (uuid)
 );
@@ -225,11 +225,11 @@ CREATE TABLE IF NOT EXISTS public.identiteiten
 CREATE TABLE IF NOT EXISTS public.relatietypes
 (
     uuid uuid NOT NULL,
-    naam text COLLATE pg_catalog."default" NOT NULL,
-    label text COLLATE pg_catalog."default" NOT NULL,
+    naam varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    label varchar(255) COLLATE pg_catalog."default" NOT NULL,
     definitie text COLLATE pg_catalog."default" NOT NULL,
-    uri text COLLATE pg_catalog."default" NOT NULL,
-    short_uri text COLLATE pg_catalog."default" NOT NULL,
+    uri varchar(255) COLLATE pg_catalog."default" NOT NULL,
+    short_uri varchar(255) COLLATE pg_catalog."default" NOT NULL,
     actief boolean NOT NULL,
     gericht boolean NOT NULL,
     CONSTRAINT relatietypes_pkey PRIMARY KEY (uuid)
@@ -249,11 +249,11 @@ CREATE TABLE IF NOT EXISTS public.assetrelaties
     bron_asset_uuid uuid NOT NULL,
     doel_asset_uuid uuid NOT NULL,
     relatietype_uuid uuid,
-    bron_type text,
-    doel_type text,
-    type_uri text,
-    asset_id_identificator text,
-    asset_id_toegekend_door text,
+    bron_type varchar(255),
+    doel_type varchar(255),
+    type_uri varchar(255),
+    asset_id_identificator varchar(255),
+    asset_id_toegekend_door varchar(255),
     actief boolean,
     attributes jsonb,
     CONSTRAINT assetrelaties_pkey PRIMARY KEY (uuid)
@@ -290,12 +290,12 @@ CREATE TABLE IF NOT EXISTS public.betrokkenerelaties
     bron_asset_uuid uuid,
     bron_agent_uuid uuid,
     doel_agent_uuid uuid NOT NULL,
-    rol text,
-    bron_type text,
-    doel_type text,
-    type_uri text,
-    asset_id_identificator text,
-    asset_id_toegekend_door text,
+    rol varchar(255),
+    bron_type varchar(255),
+    doel_type varchar(255),
+    type_uri varchar(255),
+    asset_id_identificator varchar(255),
+    asset_id_toegekend_door varchar(255),
     actief boolean,
     attributes jsonb,
     CONSTRAINT betrokkenerelaties_pkey PRIMARY KEY (uuid)

@@ -19,6 +19,7 @@ from typing import Any
 
 from arangodbtopostgis.db import get_arango_db
 from arangodbtopostgis.sync_parallel import parallel_export
+from arangodbtopostgis.uuid_utils import normalize_uuid
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +110,11 @@ def _resolve_assettype(doc: dict[str, Any], lookup: dict[str, str]) -> str | Non
 
 
 def _transform(doc: dict[str, Any], lookup: dict[str, str]) -> dict[str, Any] | None:
+    asset_uuid = normalize_uuid(doc.get("_key"))
+    if asset_uuid is None:
+        logger.warning("Skipping asset with non-UUID Arango _key %r", doc.get("_key"))
+        return None
+
     asset_id = doc.get("AIMObject_assetId") or {}
     versie = doc.get("AIMVersie_assetVersie") or {}
     naampad = doc.get("NaampadObject_naampad") or None
@@ -118,7 +124,7 @@ def _transform(doc: dict[str, Any], lookup: dict[str, str]) -> dict[str, Any] | 
     if is_actief is None:
         is_actief = not bool(doc.get("isDeleted", False))
     row: dict[str, Any] = {
-        "uuid": doc.get("_key") or doc.get("uuid"),
+        "uuid": asset_uuid,
         "assettype": _resolve_assettype(doc, lookup),
         "actief": is_actief,
         "asset_id_identificator": asset_id.get("DtcIdentificator_identificator") if isinstance(asset_id, dict) else None,

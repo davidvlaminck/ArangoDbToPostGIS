@@ -16,12 +16,12 @@ class AgentsSyncer(BaseSyncer):
     POSTGIS_TABLE = "public.agents"
     FIELD_MAP = {
         "uuid": "uuid",
+        "agent_id_identificator": "agent_id_identificator",
         "naam": "naam",
         "void": "void",
         "actief": "actief",
         "contact_info": "contact_info",
         "ovo_code": "ovo_code",
-        "agent_identificator": "agent_identificator",
     }
     REQUIRED_COLUMNS = ("uuid", "actief")
 
@@ -37,7 +37,7 @@ class AgentsSyncer(BaseSyncer):
             "actief": doc.get("AIMDBStatus_isActief"),
             "contact_info": json.dumps(purl) if purl else None,
             "ovo_code": tz.get("Agent_ovoCode"),
-            "agent_identificator": (
+            "agent_id_identificator": (
                 agent_id.get("DtcIdentificator_identificator")
                 if isinstance(agent_id, dict)
                 else None

@@ -13,6 +13,7 @@ from typing import Any
 
 from arangodbtopostgis.db import get_arango_db
 from arangodbtopostgis.sync_parallel import parallel_export
+from arangodbtopostgis.uuid_utils import normalize_uuid
 
 logger = logging.getLogger(__name__)
 
@@ -80,10 +81,18 @@ def _resolve_relatietype(doc: dict[str, Any], by_key: dict[str, str], by_uri: di
 
 def _transform(doc: dict[str, Any], lookup: tuple[dict[str, str], dict[str, str]]) -> dict[str, Any] | None:
     by_key, by_uri = lookup
-    uuid = doc.get("_key") or doc.get("uuid")
-    bron = _asset_uuid_from_ref(doc.get("_from"))
-    doel = _asset_uuid_from_ref(doc.get("_to"))
+    uuid = normalize_uuid(doc.get("_key") or doc.get("uuid"))
+    bron_ref = _asset_uuid_from_ref(doc.get("_from"))
+    doel_ref = _asset_uuid_from_ref(doc.get("_to"))
+    bron = normalize_uuid(bron_ref)
+    doel = normalize_uuid(doel_ref)
     if not uuid or not bron or not doel:
+        logger.warning(
+            "Skipping asset relation with invalid UUID identifier(s): _key=%r, _from=%r, _to=%r",
+            doc.get("_key"),
+            doc.get("_from"),
+            doc.get("_to"),
+        )
         return None
     bron_obj = doc.get("RelatieObject_bron") or {}
     doel_obj = doc.get("RelatieObject_doel") or {}

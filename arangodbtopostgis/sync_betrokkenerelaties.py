@@ -13,6 +13,7 @@ from typing import Any
 
 from arangodbtopostgis.db import get_arango_db
 from arangodbtopostgis.sync_parallel import parallel_export
+from arangodbtopostgis.uuid_utils import normalize_uuid
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +105,14 @@ def _transform(
     uuid = doc.get("_key") or doc.get("uuid")
     bron_ref = doc.get("_from")
     doel_ref = doc.get("_to")
-    bron_asset = _uuid_from_ref(bron_ref, "assets")
+    bron_asset_key = _uuid_from_ref(bron_ref, "assets")
+    bron_asset = normalize_uuid(bron_asset_key)
+    if bron_asset_key and bron_asset is None:
+        logger.warning(
+            "Skipping betrokkenerelatie with non-UUID asset key %r from edge %r",
+            bron_asset_key,
+            doc.get("_key"),
+        )
     bron_agent_key = _uuid_from_ref(bron_ref, "agents")
     doel_agent_key = _uuid_from_ref(doel_ref, "agents")
     bron_agent = agent_by_key.get(bron_agent_key) if bron_agent_key else None

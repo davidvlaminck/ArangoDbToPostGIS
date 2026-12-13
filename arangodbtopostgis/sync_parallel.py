@@ -5,7 +5,7 @@ Work is split by ``_key`` range across N threads. Each thread COPYs batches of
 rows (assets + any dependent ``geometrie``-style table) into PostGIS, committing
 every sub-batch together with a resume cursor so an interrupted run can resume
 from the last committed ``_key`` without duplicates. ArangoDB reads are paged
-in 100,000-record key windows while COPY batches remain bounded at 10,000 rows.
+in 10,000-record key windows while COPY batches remain bounded at 1,000 rows.
 """
 
 from __future__ import annotations
@@ -29,16 +29,15 @@ from arangodbtopostgis.resume import (
     DONE_KEY,
     clear_param,
     get_param,
-    save_cursor_and_commit,
     set_param,
     truncate_table,
 )
 
 logger = logging.getLogger(__name__)
 
-TRANSFER_WINDOW_SIZE = 100_000
-ARANGO_CURSOR_BATCH_SIZE = 10_000
-POSTGIS_COPY_BATCH_SIZE = 10_000
+TRANSFER_WINDOW_SIZE = 10_000
+ARANGO_CURSOR_BATCH_SIZE = 1_000
+POSTGIS_COPY_BATCH_SIZE = 1_000
 
 
 def _csv_value(value: Any) -> Any:
@@ -115,11 +114,17 @@ def _iter_chunk_docs(
             conditions.append("d._key > @after")
             bind_vars["after"] = after
         where = f"FILTER {' AND '.join(conditions)}" if conditions else ""
-        query = (
-            f"FOR d IN {collection} {where} "
-            f"SORT d._key ASC LIMIT @page_size RETURN d"
-        )
+        query = f"FOR d IN {collection} {where} SORT d._key ASC LIMIT @page_size RETURN d"
 
+        page_started = time.perf_counter()
+        logger.info(
+            "%s: requesting key page [%r, %r) after %r (limit %d)",
+            collection,
+            lo,
+            hi,
+            after,
+            transfer_window_size,
+        )
         page_count = 0
         last_key = after
         for doc in db.aql.execute(
@@ -130,8 +135,25 @@ def _iter_chunk_docs(
         ):
             page_count += 1
             last_key = doc["_key"]
+            if page_count % cursor_batch_size == 0:
+                logger.info(
+                    "%s: read %d documents in key page [%r, %r), latest _key=%r",
+                    collection,
+                    page_count,
+                    lo,
+                    hi,
+                    last_key,
+                )
             yield doc
 
+        logger.info(
+            "%s: received %d documents in key page [%r, %r) in %.1fs",
+            collection,
+            page_count,
+            lo,
+            hi,
+            time.perf_counter() - page_started,
+        )
         if page_count < transfer_window_size:
             return
         if last_key == after:
@@ -205,7 +227,8 @@ def load_chunk(
                             buf = io.StringIO()
                             csv.writer(buf).writerow([uuid, wkt])
                             copy_geom.write(buf.getvalue())
-            save_cursor_and_commit(conn, step, key)
+            set_param(conn, cursor_key, value_text=key)
+            conn.commit()
 
         batch: list[str] = []
         geom_batch: list[tuple[str, str]] = []

@@ -17,6 +17,7 @@ from typing import Any
 
 from arangodbtopostgis.db import get_postgis_connection
 from arangodbtopostgis.sync_parallel import parallel_export
+from arangodbtopostgis.uuid_utils import normalize_uuid
 
 logger = logging.getLogger(__name__)
 
@@ -86,13 +87,13 @@ def _ensure_staging_table(conn: Any) -> None:
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS public.bestekkoppelingen_staging (
-                _key text NOT NULL,
+                _key varchar(255) NOT NULL,
                 asset_uuid uuid NOT NULL,
                 bestek_uuid uuid NOT NULL,
                 volgnummer smallint NOT NULL,
                 start_datum timestamptz,
                 eind_datum timestamptz,
-                koppeling_status text
+                koppeling_status varchar(255)
             )
             """
         )
@@ -100,7 +101,14 @@ def _ensure_staging_table(conn: Any) -> None:
 
 
 def _transform(doc: dict[str, Any]) -> dict[str, Any] | None:
-    asset_uuid = _asset_uuid_from_edge(doc)
+    asset_key = _asset_uuid_from_edge(doc)
+    asset_uuid = normalize_uuid(asset_key)
+    if asset_key and asset_uuid is None:
+        logger.warning(
+            "Skipping bestekkoppeling with non-UUID asset key %r from edge %r",
+            asset_key,
+            doc.get("_key"),
+        )
     bestek_uuid = _parse_bestek_uuid(doc)
     volgnummer_raw = doc.get("volgnummer")
     if volgnummer_raw is None:
