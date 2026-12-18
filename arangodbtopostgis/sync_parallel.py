@@ -116,15 +116,6 @@ def _iter_chunk_docs(
         where = f"FILTER {' AND '.join(conditions)}" if conditions else ""
         query = f"FOR d IN {collection} {where} SORT d._key ASC LIMIT @page_size RETURN d"
 
-        page_started = time.perf_counter()
-        logger.info(
-            "%s: requesting key page [%r, %r) after %r (limit %d)",
-            collection,
-            lo,
-            hi,
-            after,
-            transfer_window_size,
-        )
         page_count = 0
         last_key = after
         for doc in db.aql.execute(
@@ -135,25 +126,8 @@ def _iter_chunk_docs(
         ):
             page_count += 1
             last_key = doc["_key"]
-            if page_count % cursor_batch_size == 0:
-                logger.info(
-                    "%s: read %d documents in key page [%r, %r), latest _key=%r",
-                    collection,
-                    page_count,
-                    lo,
-                    hi,
-                    last_key,
-                )
             yield doc
 
-        logger.info(
-            "%s: received %d documents in key page [%r, %r) in %.1fs",
-            collection,
-            page_count,
-            lo,
-            hi,
-            time.perf_counter() - page_started,
-        )
         if page_count < transfer_window_size:
             return
         if last_key == after:
