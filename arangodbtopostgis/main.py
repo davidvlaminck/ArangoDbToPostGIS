@@ -33,6 +33,7 @@ from arangodbtopostgis.sync_betrokkenerelaties import (
     export_betrokkenerelaties as sync_export_betrokkenerelaties,
 )
 from arangodbtopostgis.sync_identiteiten import IdentiteitenSyncer
+from arangodbtopostgis.sync_params import sync_finished_at
 from arangodbtopostgis.sync_relatietypes import RelatietypesSyncer
 from arangodbtopostgis.sync_toezichtgroepen import ToezichtgroepenSyncer
 
@@ -141,7 +142,8 @@ def fill_database(env: str = "prd") -> None:
 
     On a fresh start (sentinel ``params`` missing), FK constraints and
     secondary indexes are dropped before bulk loading so relations load fast,
-    then restored as the final step after all data has been synced.
+    then restored after all data has been synced. Finally, the ArangoDB
+    ``finished_at`` marker is copied into the PostGIS ``params`` table.
     """
     syncers_by_step: dict[str, Any] = {
         getattr(s, "RESUME_STEP", s.ARANGO_COLLECTION): s
@@ -159,13 +161,13 @@ def fill_database(env: str = "prd") -> None:
     try:
         _run_steps(env, syncers_by_step)
     finally:
-        # Restore FK constraints and secondary indexes as the final step after
-        # all data has been synced.
+        # Restore FK constraints and secondary indexes after all data has been synced.
         conn = get_postgis_connection(env)
         try:
             create_relations(conn)
         finally:
             conn.close()
+    sync_finished_at(arango_env=env, postgis_env=env)
 
 
 def ensure_tables_and_maybe_drop_constraints(env: str = "prd") -> bool:
