@@ -40,6 +40,9 @@ ignore = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "integration: tests that require ArangoDB and PostGIS",
+]
 
 [tool.mypy]
 python_version = "3.13"
